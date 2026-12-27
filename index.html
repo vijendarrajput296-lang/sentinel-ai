@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#070b14" />
+<title>SENTINEL AI — Defensive Security Dashboard</title>
+<style>
+:root{--bg:#070b14;--panel:#0d1426;--panel2:#111b35;--border:#1f2b4d;--text:#e6edf7;--muted:#8a97b5;--accent:#22d3ee;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 50% -200px,#15306b55,transparent),var(--bg);color:var(--text);min-height:100vh;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:10;background:rgba(7,11,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);padding:10px 14px 0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.brand{font-weight:800;letter-spacing:.5px;color:var(--accent);font-size:1.05rem}
+.brand small{display:block;color:var(--muted);font-weight:500;font-size:.72rem}
+.actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;background:transparent;color:var(--muted);border:1px solid transparent;border-radius:10px;padding:8px 12px;font-size:14px;cursor:pointer;min-height:40px}
+.tab.active{color:var(--text);border-color:var(--accent);background:#0b2a36}
+main{max-width:1100px;margin:0 auto;padding:14px}
+.view{display:none}.view.active{display:block}
+h2{margin:0 0 6px;font-size:1.25rem}
+h3{margin:0 0 6px;font-size:1rem}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.35);margin-bottom:14px}
+.stack{display:grid;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{margin:0;text-align:center}
+.stat span{font-size:12px;color:var(--muted)}
+.stat b{font-size:1.4rem;display:block;margin-top:4px}
+textarea{width:100%;background:#0a1020;color:var(--text);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:16px;font-family:ui-monospace,Menlo,Consolas,monospace;min-height:130px;resize:vertical}
+textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+.btn{background:var(--accent);color:#04121a;border:0;border-radius:12px;padding:12px 16px;font-weight:700;min-height:44px;cursor:pointer;font-size:15px}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn.small{padding:8px 12px;min-height:36px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.badge.ok{background:rgba(34,197,94,.15);color:var(--ok)}
+.badge.warn{background:rgba(245,158,11,.15);color:var(--warn)}
+.badge.bad{background:rgba(239,68,68,.15);color:var(--bad)}
+.badge.info{background:rgba(34,211,238,.15);color:var(--accent)}
+.meter{height:8px;background:#1b2440;border-radius:99px;overflow:hidden;margin:10px 0}
+.meter i{display:block;height:100%}
+.meter i.ok{background:var(--ok)}.meter i.warn{background:var(--warn)}.meter i.bad{background:var(--bad)}
+.findings{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}
+.findings li{background:#0a1224;border:1px solid var(--border);border-radius:12px;padding:10px;border-left-width:3px}
+.findings li.flag{border-left-color:var(--warn)}
+.findings li.pass{border-left-color:var(--ok)}
+.pts{font-size:12px;color:var(--warn);margin-left:6px}
+.res-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.res-head h3{word-break:break-all}
+.disclaimer{font-size:12px;color:var(--muted);border-top:1px dashed var(--border);padding-top:8px;margin:8px 0}
+.rep{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;background:#0a1224;border:1px solid var(--border);border-radius:12px;padding:10px}
+.small{font-size:13px}.muted{color:var(--muted)}
+.hero h2{margin-top:0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:#122247;border:1px solid var(--accent);padding:10px 16px;border-radius:12px;transition:.3s;max-width:90vw;z-index:99}
+#toast.show{transform:translateX(-50%) translateY(0)}
+@media(min-width:900px){main{padding:20px}}
+@media(max-width:600px){.brand small{display:none}.btn{width:100%}.actions .btn{width:auto}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top">
+    <div class="brand">🛡️ SENTINEL AI<small>Defensive Security Dashboard</small></div>
+    <div class="actions">
+      <span id="modeBadge" class="badge info">YOUR INPUT MODE</span>
+      <button class="btn small ghost" id="sampleBtn">🧪 Sample Data</button>
+      <button class="btn small ghost" id="clearBtn">🧹 Clear</button>
+    </div>
+  </div>
+  <nav>
+    <button class="tab active" data-tab="overview">Overview</button>
+    <button class="tab" data-tab="url">URL Analyzer</button>
+    <button class="tab" data-tab="phish">Phishing</button>
+    <button class="tab" data-tab="headers">HTTP Headers</button>
+    <button class="tab" data-tab="logs">Log Analyzer</button>
+    <button class="tab" data-tab="reports">Reports</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- OVERVIEW -->
+  <section id="overview" class="view active">
+    <div class="card hero">
+      <h2>Welcome to SENTINEL AI 🛡️</h2>
+      <p class="muted">Defensive cybersecurity intelligence. Sab checks aapke browser ke andar hote hain. Koi URL open nahi hota aur koi scan nahi hota.</p>
+      <div class="row">
+        <button class="btn" id="demoAll">▶ Run full sample demo</button>
+        <button class="btn ghost" data-go="url">URL check karein</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="card stat"><span>Reports</span><b id="statReports">0</b></div>
+      <div class="card stat"><span>Red-flag reports</span><b id="statHigh">0</b></div>
+      <div class="card stat"><span>Mode</span><b id="statMode">Your input</b></div>
+    </div>
+
+    <div class="card">
+      <h3>Safety rules</h3>
+      <ul class="findings">
+        <li class="pass">URLs sirf parse hote hain, kabhi open ya fetch nahi.</li>
+        <li class="pass">Headers sirf wahi check hote hain jo aap paste karte hain (apni ya authorized site ke).</li>
+        <li class="pass">Har result heuristic hai. Confirmed malware ka claim nahi karta.</li>
+        <li class="pass">Har score point ka reason dikhta hai (explainable scoring).</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- URL -->
+  <section id="url" class="view">
+    <div class="card">
+      <h2>🔗 Suspicious URL Analyzer</h2>
+      <p class="muted small">Ek line mein ek URL. Yeh URL sirf parse karta hai, open ya fetch nahi karta.</p>
+      <textarea id="urlInput" placeholder="https://example.com/login"></textarea>
+      <div class="row"><button class="btn" id="urlRun">Analyze</button></div>
+    </div>
+    <div id="urlResults" class="stack"></div>
+  </section>
+
+  <!-- PHISHING -->
+  <section id="phish" class="view">
+    <div class="card">
+      <h2>🎣 Phishing Indicator Detection</h2>
+      <p class="muted small">Email, SMS ya message ka text paste karein. Yeh keywords, urgency, credential maangna aur links check karta hai.</p>
+      <textarea id="phishInput" placeholder="Paste message text here..."></textarea>
+      <div class="row"><button class="btn" id="phishRun">Analyze</button></div>
+    </div>
+    <div id="phishResults" class="stack"></div>
+  </section>
+
+  <!-- HEADERS -->
+  <section id="headers" class="view">
+    <div class="card">
+      <h2>🧱 HTTP Security Headers</h2>
+      <p class="muted small">Sirf apni ya authorized website ke headers paste karein. DevTools: F12 → Network → request select karein → Response Headers copy karein. Format: <code>Header-Name: value</code>.</p>
+      <textarea id="headerInput" placeholder="Strict-Transport-Security: max-age=31536000"></textarea>
+      <div class="row"><button class="btn" id="headerRun">Analyze headers</button></div>
+    </div>
+    <div id="headerResults" class="stack"></div>
+  </section>
+
+  <!-- LOGS -->
+  <section id="logs" class="view">
+    <div class="card">
+      <h2>📜 Security Log Analyzer</h2>
+      <p class="muted small">Sample ya apne logs paste karein (format: timestamp IP EVENT user=...). Yeh brute-force, probing aur injection-like patterns dhoondhta hai.</p>
+      <textarea id="logInput" placeholder="2026-12-27 10:01:02 203.0.113.45 LOGIN_FAILED user=admin"></textarea>
+      <div class="row"><button class="btn" id="logRun">Analyze logs</button></div>
+    </div>
+    <div id="logResults" class="stack"></div>
+  </section>
+
+  <!-- REPORTS -->
+  <section id="reports" class="view">
+    <div class="card">
+      <h2>📄 Downloadable Reports</h2>
+      <p class="muted small">Har analysis automatically yahan save hoti hai. TXT (readable) ya JSON (structured) download karein.</p>
+      <button class="btn ghost" id="exportAll">⬇️ Export all (JSON)</button>
+    </div>
+    <div id="reportList" class="stack"></div>
+  </section>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+/* ============ 1. CONSTANTS & SAMPLE DATA ============ */
+const DISCLAIMER = 'Yeh heuristic (rule-based) result hai. Confirmed malware ya phishing ka proof nahi hai. Verify karne ke liye official channel use karein.';
+const BRANDS = ['sbi','hdfc','icici','axis','paytm','phonepe','paypal','amazon','flipkart','google','microsoft','apple','facebook','instagram','netflix','whatsapp'];
+const BAD_TLDS = ['zip','xyz','top','tk','gq','ml','cf','ga','click','country','loan','work'];
+const SHORTENERS = ['bit.ly','tinyurl.com','t.co','goo.gl','is.gd','cutt.ly','rb.gy'];
+const LURE = ['login','signin','verify','secure','account','update','kyc','bank','wallet','confirm','password','unlock','suspend'];
+const PHRASES = {
+  urgency: ['urgent','immediately','within 24 hours','within 48 hours','account will be blocked','suspended','last warning','expire','act now','turant','jaldi'],
+  credential: ['otp','password','pin','cvv','aadhaar','aadhar','pan card','verify your account','kyc','share your','login details','bank details','upi pin'],
+  lure: ['won','prize','lottery','reward','free gift','cashback','lucky draw','congratulations']
+};
+const SAMPLES = {
+  urls: `https://www.sbi.co.in/web/personal-banking
+http://sbi-kyc-update.verify-account.xyz/login?user=1
+https://192.168.10.5/paypal/secure-login
+https://google.com.account-check.top/signin
+https://github.com/`,
+  phish: `Dear customer,
+Your SBI account will be BLOCKED today. Urgent: complete your KYC update within 24 hours.
+Click here: http://sbi-kyc-update.verify-account.xyz/login
+Share your OTP and Aadhaar number to verify your identity.`,
+  headers: `Server: Apache/2.4.41 (Ubuntu)
+X-Powered-By: PHP/7.2.1
+Strict-Transport-Security: max-age=31536000
+X-Content-Type-Options: nosniff
+Set-Cookie: session=abc123; Path=/`,
+  logs: `2026-12-27 10:01:02 203.0.113.45 LOGIN_FAILED user=admin
+2026-12-27 10:01:04 203.0.113.45 LOGIN_FAILED user=admin
+2026-12-27 10:01:06 203.0.113.45 LOGIN_FAILED user=root
+2026-12-27 10:01:08 203.0.113.45 LOGIN_FAILED user=test
+2026-12-27 10:01:10 203.0.113.45 LOGIN_SUCCESS user=test
+2026-12-27 10:05:00 198.51.100.7 GET /index.php?id=1' OR '1'='1 200
+2026-12-27 10:06:00 198.51.100.7 GET /admin 404
+2026-12-27 10:06:01 198.51.100.7 GET /backup.zip 404
+2026-12-27 10:06:02 198.51.100.7 GET /.env 404
+2026-12-27 10:07:00 192.0.2.10 LOGIN_SUCCESS user=sonu`
+};
+
+/* ============ 2. HELPERS ============ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reports = [];
+let sampleMode = false;
+
+function notify(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(notify._t); notify._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function riskBadge(score){
+  const l = score >= 60 ? 'High' : score >= 30 ? 'Medium' : 'Low';
+  return { label: `Heuristic risk: ${l}`, cls: l === 'High' ? 'bad' : l === 'Medium' ? 'warn' : 'ok' };
+}
+function makeResult(o){
+  return {
+    kind: o.kind, title: o.title, input: String(o.input).slice(0, 500),
+    score: Math.max(0, Math.min(100, Math.round(o.score))),
+    label: o.label, cls: o.cls, findings: o.findings,
+    summary: o.summary, disclaimer: o.disclaimer || DISCLAIMER
+  };
+}
+// Domain ka registrable part (e.g. sbi.co.in, verify-account.xyz)
+function registrable(labels){
+  const n = labels.length;
+  if (n >= 3 && labels[n-1].length === 2 && ['co','com','org','net','gov','ac','edu'].includes(labels[n-2]))
+    return labels.slice(-3).join('.');
+  return labels.slice(-2).join('.');
+}
+
+/* ============ 3. ANALYZERS ============ */
+
+// --- URL analyzer: sirf parse, fetch nahi ---
+function analyzeUrl(raw){
+  const f = []; let s = 0;
+  const add = (pts, rule, reason) => { s += pts; f.push({pts, rule, reason}); };
+  const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw);
+  let u;
+  try { u = new URL(hasScheme ? raw : 'https://' + raw); }
+  catch {
+    return makeResult({kind:'URL', title:'URL: '+raw, input:raw, score:0, label:'Invalid input', cls:'warn',
+      findings:[{pts:0, rule:'Format error', reason:'Yeh URL valid format mein nahi hai.'}], summary:'Parse nahi ho paya'});
+  }
+  const host = u.hostname.toLowerCase(), labels = host.split('.');
+  const tld = labels[labels.length - 1];
+  const reg = registrable(labels);
+  const full = (host + u.pathname + u.search).toLowerCase();
+
+  if (u.protocol === 'http:' && hasScheme) add(15, 'HTTP (encrypted nahi)', 'Connection encrypted nahi hai. Login ya data plain text mein ja sakta hai.');
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) add(25, 'IP address as host', 'Domain ki jagah seedha IP. Phishing aur malware sites aksar aisa karti hain.');
+  if (raw.includes('@')) add(25, '@ symbol', 'URL mein @ hai. Browser @ se pehle ka hissa ignore karke @ ke baad wali site kholta hai (trick).');
+  if (host.includes('xn--')) add(20, 'Punycode domain', 'xn-- domain lookalike characters use kar sakta hai.');
+  if (BAD_TLDS.includes(tld)) add(15, 'Suspicious TLD', `.${tld} extension ka misuse aksar dekha jata hai. Sirf indicator hai.`);
+  if (SHORTENERS.some(x => host === x || host.endsWith('.' + x))) add(10, 'URL shortener', 'Shortener asli destination chhupa deta hai.');
+  if (labels.length - 2 >= 3) add(10, 'Many subdomains', `${labels.length - 2} subdomain levels. Lookalike domains mein common hai.`);
+  const hy = (host.match(/-/g) || []).length;
+  if (hy >= 3) add(8, 'Many hyphens', `Host mein ${hy} hyphens hain. "secure-login-verify" type pattern.`);
+  if (raw.length > 100) add(8, 'Long URL', `URL ${raw.length} characters ka hai. Lambe URL mein payload chhupa sakta hai.`);
+  const lure = LURE.filter(k => full.includes(k));
+  if (lure.length) add(Math.min(24, lure.length * 6), 'Credential-lure words', `Words mile: ${lure.join(', ')}`);
+  const brand = BRANDS.find(b => host.includes(b) && !reg.includes(b));
+  if (brand) add(25, 'Brand lookalike', `"${brand}" naam host mein hai, lekin asli domain "${reg}" hai.`);
+  if (u.port && !['80','443'].includes(u.port)) add(10, 'Non-standard port', `Port ${u.port} use ho raha hai.`);
+  const enc = (raw.match(/%[0-9a-f]{2}/gi) || []).length;
+  if (enc >= 3) add(8, 'Heavy encoding', `${enc} percent-encoded sequences. Obfuscation ho sakta hai.`);
+
+  const sc = Math.min(100, s);
+  return makeResult({kind:'URL', title:'URL: '+raw.slice(0,70), input:raw, score:sc, ...riskBadge(sc), findings:f,
+    summary:`Host: ${host} · Registrable domain: ${reg} · Protocol: ${u.protocol.replace(':','')}`});
+}
+
+// --- Phishing text analyzer ---
+function analyzePhish(text){
+  const f = []; let s = 0;
+  const add = (pts, rule, reason) => { s += pts; f.push({pts, rule, reason}); };
+  const found = list => list.filter(p => new RegExp('\\b' + p.replace(/\s+/g, '\\s+') + '\\b', 'i').test(text));
+
+  const urg = found(PHRASES.urgency);
+  if (urg.length) add(Math.min(20, urg.length * 7), 'Urgency / darr ka lehja', `Mile: ${urg.join(', ')}`);
+  const cred = found(PHRASES.credential);
+  if (cred.length) add(Math.min(35, 15 + cred.length * 5), 'Sensitive data maangna', `Mile: ${cred.join(', ')}. Aam taur par koi bhi legit bank OTP, PIN ya password nahi maangta.`);
+  const lure = found(PHRASES.lure);
+  if (lure.length) add(Math.min(15, lure.length * 5), 'Lottery / reward bait', `Mile: ${lure.join(', ')}`);
+  if (/dear (customer|user|sir|madam)/i.test(text)) add(5, 'Generic greeting', 'Naam ki jagah generic greeting. Mass phishing ka sign ho sakta hai.');
+
+  const urls = text.match(/https?:\/\/[^\s<>"']+/gi) || [];
+  let maxLink = 0;
+  urls.forEach(url => { maxLink = Math.max(maxLink, analyzeUrl(url).score); });
+  if (urls.length && maxLink >= 30) add(Math.round(maxLink * 0.5), 'Embedded link risk', `${urls.length} link mile. Sabse risky link ka URL score ${maxLink}/100 hai (half weight).`);
+  else if (urls.length) f.push({ok:true, pts:0, rule:'Embedded links', reason:`${urls.length} link mile, koi strong URL risk nahi.`});
+
+  const brands = BRANDS.filter(b => new RegExp('\\b' + b + '\\b', 'i').test(text));
+  const regs = urls.map(x => { try { return registrable(new URL(x).hostname.toLowerCase().split('.')); } catch { return ''; } });
+  const mismatched = brands.filter(b => !regs.some(r => r.includes(b)));
+  if (urls.length && mismatched.length) add(15, 'Brand impersonation hint', `Brand "${mismatched.join(', ')}" ka naam hai, lekin link kisi aur domain par hai.`);
+
+  const sc = Math.min(100, s);
+  return makeResult({kind:'Phishing', title:'Phishing text check', input:text, score:sc, ...riskBadge(sc), findings:f,
+    summary:`${urls.length} link(s) · ${urg.length + cred.length + lure.length} keyword hit(s)`});
+}
+
+// --- HTTP security headers checker (paste-based) ---
+function analyzeHeaders(text){
+  const h = {}, cookies = [], f = []; let pen = 0;
+  text.split(/\r?\n/).forEach(line => {
+    const i = line.indexOf(':'); if (i < 1) return;
+    const k = line.slice(0, i).trim().toLowerCase(), v = line.slice(i + 1).trim();
+    if (k === 'set-cookie') cookies.push(v); else h[k] = v;
+  });
+  if (!Object.keys(h).length && !cookies.length) return null;
+
+  const check = (ok, pts, rule, good, bad) => {
+    if (ok) f.push({ok:true, pts:0, rule, reason:good});
+    else { pen += pts; f.push({ok:false, pts, rule, reason:bad}); }
+  };
+  const csp = h['content-security-policy'] || '';
+  check(!!h['strict-transport-security'], 15, 'HSTS', 'HTTPS enforce karne ka header hai.', 'Strict-Transport-Security missing. Browser ko HTTPS force karne ka instruction nahi hai.');
+  check(!!csp, 20, 'Content-Security-Policy', 'CSP set hai. XSS ka asar kam karta hai.', 'CSP missing. Injected script chalne ka risk zyada hai.');
+  check(!csp || !/unsafe-inline/i.test(csp), 8, 'CSP unsafe-inline', 'CSP mein unsafe-inline nahi hai.', 'CSP mein unsafe-inline hai. Inline script allow ho jaati hai.');
+  check((h['x-content-type-options'] || '').toLowerCase() === 'nosniff', 10, 'X-Content-Type-Options', 'nosniff set hai.', 'nosniff missing. MIME sniffing risk.');
+  check(!!h['x-frame-options'] || /frame-ancestors/i.test(csp), 10, 'Clickjacking protection', 'X-Frame-Options ya frame-ancestors set hai.', 'X-Frame-Options ya frame-ancestors missing. Clickjacking possible.');
+  check(!!h['referrer-policy'], 5, 'Referrer-Policy', 'Referrer-Policy set hai.', 'Referrer-Policy missing. URL leak ho sakta hai.');
+  check(!!h['permissions-policy'], 5, 'Permissions-Policy', 'Permissions-Policy set hai.', 'Permissions-Policy missing. Camera, mic, location par control kam.');
+  check(!(h['server'] && /\d/.test(h['server'])), 5, 'Server version disclosure', 'Server header mein version nahi dikh raha.', `Server header version bata raha hai: "${h['server']}". Recon mein help.`);
+  check(!h['x-powered-
